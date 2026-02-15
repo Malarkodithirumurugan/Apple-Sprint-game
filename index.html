@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apple Sprint 🍎</title>
+    <style>
+        body { 
+            display: flex; flex-direction: column; align-items: center; 
+            justify-content: center; min-height: 100vh; margin: 0; 
+            background: #27ae60; color: white; font-family: 'Segoe UI', sans-serif; 
+            overflow: hidden;
+        }
+        .game-container { position: relative; }
+        canvas { 
+            background: #87CEEB; border: 8px solid #fff; 
+            border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+            display: none; /* Initially hide canvas */
+        }
+
+        /* Overlay Styles for Menu and Game Over */
+        #overlay {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px; border-radius: 20px;
+            text-align: center; width: 300px; border: 3px solid #f1c40f;
+        }
+        
+        h2 { color: #f1c40f; font-size: 28px; margin-top: 0; }
+        
+        .menu-btn {
+            background: #e67e22; border: none; padding: 15px;
+            font-size: 18px; border-radius: 10px; cursor: pointer; 
+            font-weight: bold; color: white; width: 100%; margin: 10px 0;
+            box-shadow: 0 4px #a04000;
+        }
+        .pro-btn { background: #e74c3c; box-shadow: 0 4px #c0392b; }
+        .back-btn { background: #95a5a6; box-shadow: 0 4px #7f8c8d; margin-top: 15px; }
+
+        .game-ui { display: none; flex-direction: column; align-items: center; }
+        
+        .controls { display: flex; gap: 40px; margin-top: 20px; }
+        .btn {
+            width: 75px; height: 75px; background: #e67e22; border: none; 
+            border-radius: 50%; font-size: 30px; cursor: pointer;
+            box-shadow: 0 6px #a04000; color: white;
+        }
+        #scoreDisplay { font-size: 30px; margin-bottom: 5px; font-weight: bold; color: #f1c40f; }
+    </style>
+</head>
+<body>
+
+    <div id="overlay">
+        <div id="menuContent">
+            <h2>APPLE CATCHER</h2>
+            <p>Choose Your Mode:</p>
+            <button class="menu-btn" onclick="initGame('EASY')">EASY MODE 🐢</button>
+            <button class="menu-btn pro-btn" onclick="initGame('PRO')">PRO MODE ⚡</button>
+        </div>
+
+        <div id="gameOverContent" style="display:none;">
+            <h2 style="color: #e74c3c;">GAME OVER!</h2>
+            <p style="font-size: 20px;">Score: <span id="finalScore">0</span></p>
+            <button class="menu-btn" style="background:#2ecc71; box-shadow:0 4px #27ae60;" onclick="restartLevel()">TRY AGAIN 🔄</button>
+            <button class="menu-btn back-btn" onclick="goToMainMenu()">MAIN MENU 🏠</button>
+        </div>
+    </div>
+
+    <div id="gameScreen" class="game-ui">
+        <div id="scoreDisplay">Score: 0</div>
+        <canvas id="gameCanvas" width="320" height="420"></canvas>
+        
+        <div class="controls">
+            <button class="btn" onclick="moveBasket(-45)">◀</button>
+            <button class="menu-btn back-btn" style="width: 100px; margin: 0;" onclick="goToMainMenu()">BACK</button>
+            <button class="btn" onclick="moveBasket(45)">▶</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        let score = 0;
+        let isGameOver = false;
+        let currentMode = '';
+        let basket = { x: 135, y: 360 };
+        let apple = { x: 100, y: 0, speed: 0 };
+        let speedIncrement = 0;
+        let animationId;
+
+        function initGame(mode) {
+            currentMode = mode;
+            score = 0;
+            isGameOver = false;
+            document.getElementById("scoreDisplay").innerText = "Score: 0";
+            
+            // UI Switches
+            document.getElementById("overlay").style.display = "none";
+            document.getElementById("gameScreen").style.display = "flex";
+            canvas.style.display = "block";
+            
+            // Mode Settings
+            if(mode === 'EASY') {
+                apple.speed = 1.8; // Konjam speed (very slow illa)
+                speedIncrement = 0.08;
+            } else {
+                apple.speed = 3.0; // Pro speed
+                speedIncrement = 0.2;
+            }
+            
+            resetApple();
+            draw();
+        }
+
+        function draw() {
+            if (isGameOver) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Ground
+            ctx.fillStyle = "#2ecc71";
+            ctx.fillRect(0, 400, 320, 20);
+
+            // Apple
+            ctx.font = "35px Arial";
+            ctx.fillText("🍎", apple.x, apple.y);
+
+            // Basket
+            ctx.font = "50px Arial";
+            ctx.fillText("🧺", basket.x, basket.y);
+
+            apple.y += apple.speed;
+
+            // Catch Logic
+            if (apple.y > basket.y - 30 && apple.y < basket.y + 10 && 
+                apple.x > basket.x - 25 && apple.x < basket.x + 45) {
+                score++;
+                document.getElementById("scoreDisplay").innerText = "Score: " + score;
+                apple.speed += speedIncrement; 
+                resetApple();
+            }
+
+            // Game Over
+            if (apple.y > 390) {
+                endGame();
+            } else {
+                animationId = requestAnimationFrame(draw);
+            }
+        }
+
+        function endGame() {
+            isGameOver = true;
+            cancelAnimationFrame(animationId);
+            document.getElementById("overlay").style.display = "block";
+            document.getElementById("menuContent").style.display = "none";
+            document.getElementById("gameOverContent").style.display = "block";
+            document.getElementById("finalScore").innerText = score;
+        }
+
+        function restartLevel() {
+            document.getElementById("gameOverContent").style.display = "none";
+            initGame(currentMode);
+        }
+
+        function goToMainMenu() {
+            isGameOver = true;
+            cancelAnimationFrame(animationId);
+            document.getElementById("overlay").style.display = "block";
+            document.getElementById("menuContent").style.display = "block";
+            document.getElementById("gameOverContent").style.display = "none";
+            document.getElementById("gameScreen").style.display = "none";
+        }
+
+        function resetApple() {
+            apple.y = 0;
+            apple.x = Math.random() * 250 + 20;
+        }
+
+        function moveBasket(step) {
+            basket.x += step;
+            if (basket.x < 0) basket.x = 0;
+            if (basket.x > 260) basket.x = 260;
+        }
+    </script>
+</body>
+</html>
